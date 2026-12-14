@@ -31,4 +31,11 @@ check "schémas des extensions compilés" 'gsettings list-schemas | grep -q org.
 check "3 dispositions livrées" 'for l in sobre windows macos; do grep -q enabled-extensions /usr/share/os/layouts/$l.dconf || exit 1; done'
 check "sobre = disposition par défaut" 'cmp -s /usr/share/os/layouts/sobre.dconf /etc/dconf/db/local.d/10-layout'
 
+# Tâche 4
+check "apps intégrées installées" 'rpm -q ghostty code penguin-mail helium-bin moby-engine distrobox mise'
+check "dépôts tiers signés (gpgcheck=1)" 'for r in /etc/yum.repos.d/{scottames-ghostty,imput-helium,vscode,mise}.repo; do grep -q "^gpgcheck=1" "$r" || exit 1; done'
+check "Bitwarden imposé dans Helium" 'grep -rqs nngceckbapebfimnlniiiahkandclblb /etc/helium/policies/managed/ /etc/chromium/policies/managed/'
+check "double-clic .exe → Faugus" 'grep -q "^application/x-ms-dos-executable=io.github.Faugus.faugus-launcher.desktop" /etc/xdg/mimeapps.list'
+check "Docker actif au démarrage + utilisateurs ajoutés au groupe" 'systemctl is-enabled docker.socket && systemctl is-enabled os-docker-group.service'
+
 exit $fail

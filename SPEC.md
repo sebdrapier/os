@@ -83,12 +83,12 @@ disposition (même code que `os layout`). C'est l'équivalent de *Zorin Appearan
 ### Dans l'image (RPM ou binaire extrait au build)
 | App | Source |
 |---|---|
-| Ghostty (terminal) | COPR **(à vérifier : nom du COPR maintenu)** |
+| Ghostty (terminal) | COPR `scottames/ghostty` (celui que cite la doc officielle) |
 | VS Code | dépôt RPM Microsoft |
 | Penguin Mail | RPM des releases GitHub `c9dev/penguin-mail` (pas de Flatpak) |
-| Helium (navigateur) | `helium-<ver>-x86_64_linux.tar.xz` des releases `imputnet/helium-linux`, vérifié avec son `.asc`, extrait dans `/opt/helium` + `.desktop`. Pas de Flatpak. |
-| Docker, distrobox | dépôt Docker CE / Fedora |
-| mise | dépôt RPM officiel de mise **(à vérifier)** |
+| Helium (navigateur) | COPR officiel `imput/helium` (paquet `helium-bin`, signé). Pas de Flatpak (refusé par le projet). Lit ses policies dans `/etc/chromium/policies/managed/`. |
+| Docker, distrobox | `moby-engine` et `distrobox` des dépôts Fedora. Les membres de `wheel` sont ajoutés au groupe `docker` au démarrage. |
+| mise | dépôt RPM officiel `https://mise.jdx.dev/rpm/mise.repo` |
 
 Helium et Penguin Mail suivent leurs mises à jour à chaque construction quotidienne de l'image.
 
@@ -113,7 +113,8 @@ com.usebottles.bottles              # logiciels Windows
 ```
 
 ### Hors bureau
-- Mots de passe : **extension Bitwarden dans Helium** + app mobile. Pas d'app de bureau.
+- Mots de passe : **extension Bitwarden imposée dans Helium** (policy `ExtensionInstallForcelist`) + app mobile. Pas d'app de bureau.
+- Apps par défaut (`/etc/xdg/mimeapps.list`) : Helium (web), Penguin Mail (mailto), Faugus (`.exe`, `.msi`), Papers, Loupe, Showtime, Amberol, Éditeur de texte, Fichiers.
 - Teams : PWA installée depuis Helium.
 
 ### Exclus (décision de l'utilisateur)
@@ -122,8 +123,7 @@ apps KDE / Qt (jugées pas assez belles), Zen.
 
 ### `.exe` et `.dmg`
 - `.exe` : Steam (Proton) pour les jeux Steam. Faugus (umu + GE-Proton) pour les autres jeux. Bottles pour les logiciels.
-  Le double-clic sur un `.exe` doit ouvrir Faugus. Si l'association MIME du Flatpak ne le fait pas
-  **(à vérifier)**, livrer un `.desktop` maison pour `application/x-ms-dos-executable`.
+  Le double-clic sur un `.exe` ouvre Faugus (il déclare le type MIME, rendu prioritaire par `mimeapps.list`).
 - `.dmg` : pas d'exécution. Nautilus l'ouvre comme une archive.
 
 ## 7. Dépôt

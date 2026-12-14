@@ -1,0 +1,10 @@
+[Unit]
+Description=Ajoute les administrateurs (groupe wheel) au groupe docker
+After=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash -c 'for u in $(getent group wheel | cut -d: -f4 | tr , " "); do id -nG "$u" | grep -qw docker || usermod -aG docker "$u"; done'
+
+[Install]
+WantedBy=multi-user.target
