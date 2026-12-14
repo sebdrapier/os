@@ -144,5 +144,31 @@ class Commandes(unittest.TestCase):
         self.assertIn("sobre", sortie)
 
 
+class MiseAJour(unittest.TestCase):
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        osctl.RUN_DIR = str(self.tmp / "run")
+        self.flag = self.tmp / "run" / "update-staged"
+
+    def test_update_prete_sans_redemarrer(self):
+        run = FakeRun([(["bootc", "status"], 0, '{"status":{"staged":{"image":{}},"booted":{}}}')])
+        osctl.run = run
+        self.assertEqual(call(["update"])[0], 0)
+        self.assertTrue(self.flag.exists())
+        upgrades = [c for c in run.calls if c[:2] == ["bootc", "upgrade"]]
+        self.assertEqual(len(upgrades), 1)
+        self.assertNotIn("--apply", upgrades[0])
+
+    def test_update_rien_de_neuf(self):
+        osctl.run = FakeRun([(["bootc", "status"], 0, '{"status":{"staged":null,"booted":{}}}')])
+        self.assertEqual(call(["update"])[0], 0)
+        self.assertFalse(self.flag.exists())
+
+    def test_update_echec_reseau(self):
+        osctl.run = FakeRun([(["bootc", "upgrade"], 1, "")])
+        self.assertEqual(call(["update"])[0], 2)
+        self.assertFalse(self.flag.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,7 @@ import time
 
 LIST = "/usr/share/os/flatpaks.list"          # liste livrée dans l'image (synchro)
 STATE_DIR = "/var/lib/os"                     # fichiers témoins de synchro
+RUN_DIR = "/run/os"                           # update-staged : lu par la notification
 LAYOUTS = "/usr/share/os/layouts"
 REPO = os.path.expanduser("~/dev/os")         # clone de travail (os save, os try)
 REMOTE = "flathub"
@@ -162,6 +163,23 @@ def cmd_status(_):
     return 0
 
 
+def cmd_update(_):
+    """Prépare la nouvelle image sans jamais redémarrer ; signale qu'elle est prête."""
+    res = run(["bootc", "upgrade", "--quiet"])
+    if res.returncode != 0:
+        err(f"Mise à jour impossible : {res.stderr.strip()}")
+        return 2
+    try:
+        staged = json.loads(run(["bootc", "status", "--json"]).stdout)["status"].get("staged")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        staged = None
+    if staged:
+        os.makedirs(RUN_DIR, exist_ok=True)
+        open(os.path.join(RUN_DIR, "update-staged"), "w").close()
+        print("Mise à jour prête : elle s'appliquera au prochain redémarrage.")
+    return 0
+
+
 def cmd_rollback(_):
     res = run(["pkexec", "bootc", "rollback"])
     if res.returncode != 0:
@@ -186,6 +204,7 @@ def main(argv=None):
     sub.add_parser("rollback", help="revenir à l'image précédente").set_defaults(f=cmd_rollback)
     sub.add_parser("try", help="construire l'image et la lancer en VM").set_defaults(f=cmd_try)
     sub.add_parser("sync", help=argparse.SUPPRESS).set_defaults(f=cmd_sync)
+    sub.add_parser("update", help=argparse.SUPPRESS).set_defaults(f=cmd_update)
     args = p.parse_args(argv)
     return args.f(args)
 

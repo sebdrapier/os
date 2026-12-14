@@ -1,0 +1,11 @@
+[Unit]
+Description=Vérifie chaque jour s'il existe une nouvelle image
+
+[Timer]
+OnBootSec=15min
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

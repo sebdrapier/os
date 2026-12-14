@@ -43,4 +43,9 @@ check "commande os installée" '/usr/bin/os --help | grep -q layout'
 check "liste des apps livrée (16 apps)" '[ $(grep -cvE "^\s*(#|$)" /usr/share/os/flatpaks.list) -eq 16 ]'
 check "synchro Flatpak au démarrage, après le réseau" 'systemctl is-enabled os-flatpak-sync.service && grep -q network-online.target /usr/lib/systemd/system/os-flatpak-sync.service'
 
+# Tâche 6
+check "mise à jour quotidienne préparée (timer actif)" 'systemctl is-enabled os-update.timer && grep -q "os update" /usr/lib/systemd/system/os-update.service'
+check "jamais de redémarrage automatique" '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer 2>&1)" = masked ]'
+check "notification « redémarrer » pour chaque utilisateur" 'systemctl --global is-enabled os-update-notify.path && grep -q update-staged /usr/lib/systemd/user/os-update-notify.path'
+
 exit $fail

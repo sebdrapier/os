@@ -1,0 +1,8 @@
+[Unit]
+Description=Surveille l'arrivée d'une mise à jour prête
+
+[Path]
+PathExists=/run/os/update-staged
+
+[Install]
+WantedBy=default.target

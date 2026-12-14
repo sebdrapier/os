@@ -1,0 +1,11 @@
+[Unit]
+Description=Notifie qu'une mise à jour attend un redémarrage
+
+[Service]
+Type=oneshot
+# Reste actif : la notification ne part qu'une fois tant que le fichier existe.
+RemainAfterExit=yes
+ExecStart=/usr/bin/gdbus call --session --dest org.freedesktop.Notifications \
+  --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify \
+  "Système" 0 "software-update-available-symbolic" "Mise à jour prête" \
+  "Redémarrez quand vous voulez pour l'appliquer." [] {} 0
