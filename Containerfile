@@ -3,6 +3,7 @@ FROM scratch AS ctx
 COPY build.sh packages.list flatpaks.list* /
 COPY build.d /build.d
 COPY files /files
+COPY layouts /layouts
 
 # Version Fedora figée : ne la monter qu'après avoir vérifié les extensions GNOME (SPEC §3).
 FROM quay.io/fedora/fedora-bootc:45

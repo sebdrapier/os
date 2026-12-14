@@ -41,3 +41,9 @@ glibc-langpack-fr
 adwaita-sans-fonts
 adwaita-mono-fonts
 dconf
+
+# Extensions GNOME packagées par Fedora (les autres : build.d/20-extensions.sh)
+gnome-shell-extension-dash-to-panel
+gnome-shell-extension-dash-to-dock
+gnome-shell-extension-appindicator
+gnome-shell-extension-gsconnect

@@ -23,4 +23,12 @@ check "claviers us+intl puis fr" 'dconf dump /org/gnome/desktop/input-sources/ 2
 check "base dconf compilée après les réglages" '[ /etc/dconf/db/local -nt /etc/dconf/db/local.d/00-locale ]'
 check "remote Flathub" 'grep -q "dl.flathub.org" /etc/flatpak/remotes.d/flathub.flatpakrepo'
 
+# Tâche 3
+EXTS="dash-to-panel@jderose9.github.com dash-to-dock@micxgx.gmail.com arcmenu@arcmenu.com tilingshell@ferrarodomenico.com appindicatorsupport@rgcjonas.gmail.com gsconnect@andyholmes.github.io clipboard-indicator@tudmotu.com"
+check "7 extensions installées pour le GNOME de l'image" "for e in $EXTS; do [ -f /usr/share/gnome-shell/extensions/\$e/metadata.json ] || exit 1; grep -q \"\\\"\$(gnome-shell --version | grep -oE '[0-9]+' | head -1)\\\"\" /usr/share/gnome-shell/extensions/\$e/metadata.json || exit 1; done"
+check "liste des extensions livrée" "[ \$(wc -l < /usr/share/os/extensions.txt) -eq 7 ]"
+check "schémas des extensions compilés" 'gsettings list-schemas | grep -q org.gnome.shell.extensions.arcmenu && gsettings list-schemas | grep -q org.gnome.shell.extensions.tilingshell'
+check "3 dispositions livrées" 'for l in sobre windows macos; do grep -q enabled-extensions /usr/share/os/layouts/$l.dconf || exit 1; done'
+check "sobre = disposition par défaut" 'cmp -s /usr/share/os/layouts/sobre.dconf /etc/dconf/db/local.d/10-layout'
+
 exit $fail
