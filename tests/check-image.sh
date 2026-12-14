@@ -38,4 +38,9 @@ check "Bitwarden imposé dans Helium" 'grep -rqs nngceckbapebfimnlniiiahkandclbl
 check "double-clic .exe → Faugus" 'grep -q "^application/x-ms-dos-executable=io.github.Faugus.faugus-launcher.desktop" /etc/xdg/mimeapps.list'
 check "Docker actif au démarrage + utilisateurs ajoutés au groupe" 'systemctl is-enabled docker.socket && systemctl is-enabled os-docker-group.service'
 
+# Tâche 5
+check "commande os installée" '/usr/bin/os --help | grep -q layout'
+check "liste des apps livrée (16 apps)" '[ $(grep -cvE "^\s*(#|$)" /usr/share/os/flatpaks.list) -eq 16 ]'
+check "synchro Flatpak au démarrage, après le réseau" 'systemctl is-enabled os-flatpak-sync.service && grep -q network-online.target /usr/lib/systemd/system/os-flatpak-sync.service'
+
 exit $fail

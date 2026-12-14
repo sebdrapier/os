@@ -1,0 +1,148 @@
+"""Tests de bin/os : python3 -m unittest discover -s tests"""
+import importlib.machinery
+import importlib.util
+import io
+import pathlib
+import subprocess
+import tempfile
+import unittest
+from contextlib import redirect_stdout, redirect_stderr
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+loader = importlib.machinery.SourceFileLoader("osctl", str(ROOT / "bin" / "os"))
+spec = importlib.util.spec_from_loader("osctl", loader)
+osctl = importlib.util.module_from_spec(spec)
+loader.exec_module(osctl)
+
+
+class FakeRun:
+    """Remplace osctl.run : répond selon le début de la commande, et garde l'historique."""
+
+    def __init__(self, answers):
+        self.answers = answers  # liste de (préfixe de commande, code, stdout)
+        self.calls = []
+
+    def __call__(self, cmd, input=None):
+        self.calls.append(cmd)
+        for prefix, code, out in self.answers:
+            if cmd[: len(prefix)] == prefix:
+                return subprocess.CompletedProcess(cmd, code, out, "erreur simulée" if code else "")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+
+def call(argv):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = osctl.main(argv)
+    return code, out.getvalue() + err.getvalue()
+
+
+class Liste(unittest.TestCase):
+    def test_read_list_ignore_commentaires(self):
+        with tempfile.NamedTemporaryFile("w", delete=False) as f:
+            f.write("a.b  # x\n\n# c\nd.e\n")
+        self.assertEqual(osctl.read_list(f.name), ["a.b", "d.e"])
+
+    def test_missing(self):
+        self.assertEqual(osctl.missing(["a", "b", "c"], ["b"]), ["a", "c"])
+
+    def test_extra(self):
+        self.assertEqual(osctl.extra(["a"], ["z", "a", "m"]), ["m", "z"])
+
+    def test_write_list_garde_entete(self):
+        with tempfile.NamedTemporaryFile("w", delete=False) as f:
+            f.write("# en-tête 1\n# en-tête 2\nz.z\n")
+        osctl.write_list(f.name, ["b.b", "a.a"])
+        self.assertEqual(pathlib.Path(f.name).read_text(), "# en-tête 1\n# en-tête 2\na.a\nb.b\n")
+
+
+class Commandes(unittest.TestCase):
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        (self.tmp / "flatpaks.list").write_text("# apps\na.a\nb.b\n")
+        layouts = self.tmp / "layouts"
+        layouts.mkdir()
+        (layouts / "sobre.dconf").write_text(
+            "[org/gnome/shell]\nenabled-extensions=['x@y', 'z@w']\n"
+        )
+        osctl.LIST = str(self.tmp / "flatpaks.list")
+        osctl.STATE_DIR = str(self.tmp / "state")
+        osctl.LAYOUTS = str(layouts)
+        osctl.REPO = str(self.tmp)
+        osctl.sleep = lambda s: None
+
+    def test_sync_sans_reseau_reessaie(self):
+        osctl.run = FakeRun([
+            (["bootc", "status"], 0, '{"status":{"booted":{"image":{"imageDigest":"sha256:abc"}}}}'),
+            (["flatpak", "list"], 0, "b.b\n"),
+            (["flatpak", "install"], 1, ""),
+        ])
+        code, _ = call(["sync"])
+        self.assertNotEqual(code, 0)
+        self.assertFalse((self.tmp / "state" / "flatpak-synced-sha256:abc").exists())
+
+    def test_sync_installe_le_manquant_sans_rien_desinstaller(self):
+        run = FakeRun([
+            (["bootc", "status"], 0, '{"status":{"booted":{"image":{"imageDigest":"sha256:abc"}}}}'),
+            (["flatpak", "list"], 0, "b.b\nperso.app\n"),
+        ])
+        osctl.run = run
+        code, _ = call(["sync"])
+        self.assertEqual(code, 0)
+        installs = [c for c in run.calls if c[:2] == ["flatpak", "install"]]
+        self.assertEqual(len(installs), 1)
+        self.assertIn("a.a", installs[0])
+        self.assertFalse(any(c[:2] == ["flatpak", "uninstall"] for c in run.calls))
+        self.assertTrue((self.tmp / "state" / "flatpak-synced-sha256:abc").exists())
+
+    def test_sync_deja_fait_pour_cette_image(self):
+        (self.tmp / "state").mkdir()
+        (self.tmp / "state" / "flatpak-synced-sha256:abc").touch()
+        run = FakeRun([
+            (["bootc", "status"], 0, '{"status":{"booted":{"image":{"imageDigest":"sha256:abc"}}}}'),
+        ])
+        osctl.run = run
+        self.assertEqual(call(["sync"])[0], 0)
+        self.assertFalse(any(c[0] == "flatpak" for c in run.calls))
+
+    def test_save_clone_sale(self):
+        osctl.run = FakeRun([
+            (["flatpak", "list"], 0, "c.c\na.a\n"),
+            (["git", "-C", str(self.tmp), "status"], 0, " M flatpaks.list\n M SPEC.md\n"),
+        ])
+        code, sortie = call(["save"])
+        self.assertNotEqual(code, 0)
+        self.assertIn("SPEC.md", sortie)
+        self.assertEqual((self.tmp / "flatpaks.list").read_text(), "# apps\na.a\nc.c\n")
+
+    def test_save_push_refuse(self):
+        osctl.run = FakeRun([
+            (["flatpak", "list"], 0, "a.a\n"),
+            (["git", "-C", str(self.tmp), "status"], 0, " M flatpaks.list\n"),
+            (["git", "-C", str(self.tmp), "push"], 1, ""),
+        ])
+        code, _ = call(["save"])
+        self.assertNotEqual(code, 0)
+        self.assertEqual((self.tmp / "flatpaks.list").read_text(), "# apps\na.a\n")
+
+    def test_layout_extension_absente(self):
+        osctl.run = FakeRun([(["gnome-extensions", "list"], 0, "x@y\n")])
+        code, sortie = call(["layout", "sobre"])
+        self.assertEqual(code, 2)
+        self.assertIn("z@w", sortie)
+
+    def test_layout_applique(self):
+        run = FakeRun([(["gnome-extensions", "list"], 0, "x@y\nz@w\n")])
+        osctl.run = run
+        self.assertEqual(call(["layout", "sobre"])[0], 0)
+        self.assertIn(["dconf", "load", "/"], run.calls)
+
+    def test_layout_inconnue(self):
+        osctl.run = FakeRun([])
+        code, sortie = call(["layout", "foo"])
+        self.assertEqual(code, 1)
+        self.assertIn("sobre", sortie)
+
+
+if __name__ == "__main__":
+    unittest.main()

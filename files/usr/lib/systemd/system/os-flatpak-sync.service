@@ -1,0 +1,14 @@
+[Unit]
+Description=Installe les apps Flatpak manquantes de la liste du système
+Wants=network-online.target
+After=network-online.target
+# Sans réseau : échec, et nouvel essai au démarrage suivant (aucun fichier témoin écrit).
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/os sync
+Restart=on-failure
+RestartSec=5min
+
+[Install]
+WantedBy=multi-user.target

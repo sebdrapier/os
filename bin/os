@@ -1,0 +1,194 @@
+#!/usr/bin/python3
+"""os — piloter le système depuis le terminal (SPEC §8).
+
+Codes de sortie : 0 succès, 1 erreur d'utilisation, 2 erreur système.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+LIST = "/usr/share/os/flatpaks.list"          # liste livrée dans l'image (synchro)
+STATE_DIR = "/var/lib/os"                     # fichiers témoins de synchro
+LAYOUTS = "/usr/share/os/layouts"
+REPO = os.path.expanduser("~/dev/os")         # clone de travail (os save, os try)
+REMOTE = "flathub"
+sleep = time.sleep
+
+
+def run(cmd, input=None):
+    """Seul point d'appel des commandes externes (remplacé dans les tests)."""
+    return subprocess.run(cmd, input=input, capture_output=True, text=True)
+
+
+def read_list(path):
+    ids = []
+    with open(path) as f:
+        for line in f:
+            line = line.split("#", 1)[0].strip()
+            if line:
+                ids.append(line)
+    return ids
+
+
+def missing(wanted, installed):
+    have = set(installed)
+    return [i for i in wanted if i not in have]
+
+
+def extra(wanted, installed):
+    return sorted(set(installed) - set(wanted))
+
+
+def write_list(path, ids):
+    header = []
+    if os.path.exists(path):
+        with open(path) as f:
+            for line in f:
+                if not line.startswith("#"):
+                    break
+                header.append(line)
+    with open(path, "w") as f:
+        f.writelines(header)
+        f.writelines(i + "\n" for i in sorted(ids))
+
+
+def installed_apps():
+    res = run(["flatpak", "list", "--system", "--app", "--columns=application"])
+    return res.stdout.split()
+
+
+def booted_digest():
+    res = run(["bootc", "status", "--json"])
+    try:
+        return json.loads(res.stdout)["status"]["booted"]["image"]["imageDigest"]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def err(msg):
+    print(msg, file=sys.stderr)
+
+
+def cmd_sync(_):
+    """Installe les apps de la liste qui manquent. Ne désinstalle jamais rien."""
+    digest = booted_digest() or "inconnue"
+    marker = os.path.join(STATE_DIR, f"flatpak-synced-{digest}")
+    if os.path.exists(marker):
+        return 0
+    todo = missing(read_list(LIST), installed_apps())
+    failed = []
+    for app in todo:
+        res = run(["flatpak", "install", "--system", "--noninteractive", "-y", REMOTE, app])
+        if res.returncode != 0:
+            failed.append(app)
+    if failed:
+        err("Échec de l'installation (nouvel essai au prochain démarrage) : " + ", ".join(failed))
+        return 2
+    os.makedirs(STATE_DIR, exist_ok=True)
+    open(marker, "w").close()
+    print(f"{len(todo)} app(s) installée(s).")
+    return 0
+
+
+def cmd_save(_):
+    """Recopie les apps installées dans flatpaks.list du clone, puis commit et push."""
+    path = os.path.join(REPO, "flatpaks.list")
+    write_list(path, installed_apps())
+    git = ["git", "-C", REPO]
+    status = run(git + ["status", "--porcelain"])
+    others = [l[3:] for l in status.stdout.splitlines() if l[3:] != "flatpaks.list"]
+    if others:
+        err("flatpaks.list est à jour, mais rien n'a été commité : d'autres fichiers sont modifiés :\n  "
+            + "\n  ".join(others))
+        return 1
+    if not status.stdout.strip():
+        print("Rien à enregistrer : la liste est déjà à jour.")
+        return 0
+    for step in (["add", "flatpaks.list"], ["commit", "-m", "apps : os save"], ["push"]):
+        res = run(git + step)
+        if res.returncode != 0:
+            err(f"git {step[0]} a échoué (flatpaks.list est écrit, rien n'est perdu) :\n{res.stderr.strip()}")
+            return 2
+    print("Liste des apps enregistrée et poussée.")
+    return 0
+
+
+def layout_names():
+    return sorted(f[:-6] for f in os.listdir(LAYOUTS) if f.endswith(".dconf"))
+
+
+def cmd_layout(args):
+    names = layout_names()
+    if args.name not in names:
+        err(f"Disposition inconnue : {args.name}. Disponibles : {', '.join(names)}")
+        return 1
+    with open(os.path.join(LAYOUTS, args.name + ".dconf")) as f:
+        content = f.read()
+    res = run(["dconf", "load", "/"], input=content)
+    if res.returncode != 0:
+        err(f"dconf a refusé la disposition : {res.stderr.strip()}")
+        return 2
+    m = re.search(r"^enabled-extensions=\[(.*)\]", content, re.M)
+    expected = re.findall(r"'([^']+)'", m.group(1)) if m else []
+    absent = expected
+    for _ in range(10):  # le shell active les extensions en quelques centaines de ms
+        active = run(["gnome-extensions", "list", "--active"]).stdout.split()
+        absent = missing(expected, active)
+        if not absent:
+            break
+        sleep(0.5)
+    if absent:
+        err("Disposition appliquée, mais ces extensions ne se sont pas chargées : " + ", ".join(absent))
+        return 2
+    print(f"Disposition « {args.name} » appliquée.")
+    return 0
+
+
+def cmd_status(_):
+    res = run(["bootc", "status", "--json"])
+    try:
+        st = json.loads(res.stdout)["status"]
+        print("Image :", st["booted"]["image"]["image"]["image"])
+        staged = st.get("staged")
+        print("Mise à jour :", "prête, redémarrer pour l'appliquer" if staged else "aucune en attente")
+    except (ValueError, KeyError, TypeError):
+        print("Image : inconnue (bootc status indisponible)")
+    hors = extra(read_list(LIST), installed_apps())
+    print("Apps hors liste :", ", ".join(hors) if hors else "aucune")
+    return 0
+
+
+def cmd_rollback(_):
+    res = run(["pkexec", "bootc", "rollback"])
+    if res.returncode != 0:
+        err(res.stderr.strip())
+        return 2
+    print("Retour à l'image précédente au prochain redémarrage.")
+    return 0
+
+
+def cmd_try(_):
+    os.execv(os.path.join(REPO, "bin", "try-vm"), ["try-vm"])
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="os", description="Piloter le système.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status", help="image, mise à jour en attente, apps hors liste").set_defaults(f=cmd_status)
+    sub.add_parser("save", help="enregistrer les apps installées dans le dépôt").set_defaults(f=cmd_save)
+    lp = sub.add_parser("layout", help="changer de disposition")
+    lp.add_argument("name")
+    lp.set_defaults(f=cmd_layout)
+    sub.add_parser("rollback", help="revenir à l'image précédente").set_defaults(f=cmd_rollback)
+    sub.add_parser("try", help="construire l'image et la lancer en VM").set_defaults(f=cmd_try)
+    sub.add_parser("sync", help=argparse.SUPPRESS).set_defaults(f=cmd_sync)
+    args = p.parse_args(argv)
+    return args.f(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

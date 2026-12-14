@@ -1,0 +1,18 @@
+# Apps Flatpak (Flathub), installées au premier démarrage et après chaque mise à jour d'image (SPEC §6, §8).
+# Rien n'est désinstallé automatiquement. « os save » réécrit ce fichier depuis les apps installées.
+com.mattjakeman.ExtensionManager
+com.usebottles.bottles
+com.valvesoftware.Steam
+io.bassi.Amberol
+io.github.Faugus.faugus-launcher
+io.github.kolunmi.Bazaar
+io.missioncenter.MissionCenter
+org.gnome.Loupe
+org.gnome.NetworkDisplays
+org.gnome.Papers
+org.gnome.Showtime
+org.gnome.TextEditor
+org.gnome.World.PikaBackup
+org.localsend.localsend_app
+org.onlyoffice.desktopeditors
+page.tesk.Refine
