@@ -191,6 +191,24 @@ class MiseAJour(unittest.TestCase):
         self.assertEqual(call(["update"])[0], 0)
         self.assertFalse(self.flag.exists())
 
+    def test_status_sans_root_lit_l_origine(self):
+        dep = self.tmp / "deploy" / "abc.0"
+        dep.mkdir(parents=True)
+        (self.tmp / "deploy" / "abc.0.origin").write_text(
+            "[origin]\ncontainer-image-reference=ostree-image-signed:docker://ghcr.io/sebdrapier/os:latest\n")
+        (self.tmp / "boot").symlink_to(dep)
+        (self.tmp / "cmdline").write_text(f"root=UUID=x ostree={self.tmp / 'boot'} rw\n")
+        osctl.CMDLINE = str(self.tmp / "cmdline")
+        self.flag.parent.mkdir(parents=True)
+        self.flag.touch()
+        osctl.LIST = str(self.tmp / "vide.list")
+        (self.tmp / "vide.list").write_text("")
+        osctl.run = FakeRun([(["bootc", "status"], 1, "")])
+        code, out = call(["status"])
+        self.assertEqual(code, 0)
+        self.assertIn("ghcr.io/sebdrapier/os:latest", out)
+        self.assertIn("prête", out)
+
     def test_update_echec_reseau(self):
         osctl.run = FakeRun([(["bootc", "upgrade"], 1, "")])
         self.assertEqual(call(["update"])[0], 2)

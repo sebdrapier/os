@@ -1,0 +1,8 @@
+# Fond d'écran par défaut (modifiable dans Paramètres › Apparence).
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/os/blue-ridge.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/os/blue-ridge.jpg'
+picture-options='zoom'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/os/blue-ridge.jpg'

@@ -23,7 +23,7 @@ for uuid in "${ALL[@]}"; do
     || { echo "ERREUR : $uuid ne supporte pas GNOME $SHELL_MAJOR" >&2; exit 1; }
   if [ -d "$EXT_DIR/$uuid/schemas" ]; then
     cp "$EXT_DIR/$uuid"/schemas/*.gschema.xml /usr/share/glib-2.0/schemas/
-    rm -f "$EXT_DIR/$uuid/schemas/gschemas.compiled"
+    glib-compile-schemas "$EXT_DIR/$uuid/schemas"   # certaines extensions lisent leurs propres réglages compilés
   fi
   chmod -R a+rX "$EXT_DIR/$uuid"
 done

@@ -33,6 +33,11 @@ check "schémas des extensions compilés" 'gsettings list-schemas | grep -q org.
 check "3 dispositions livrées" 'for l in sobre windows macos; do grep -q enabled-extensions /usr/share/os/layouts/$l.dconf || exit 1; done'
 check "sobre = disposition par défaut" 'cmp -s /usr/share/os/layouts/sobre.dconf /etc/dconf/db/local.d/10-layout'
 
+check "ArcMenu : bibliothèque GMenu présente" 'ls /usr/lib64/girepository-1.0/GMenu-3.0.typelib'
+check "réglages compilés dans chaque extension qui en a" 'for d in /usr/share/gnome-shell/extensions/*/schemas; do [ -f "$d/gschemas.compiled" ] || { echo "$d"; exit 1; }; done'
+
+check "fond d'écran par défaut livré" 'f=$(grep -h "^picture-uri=" /etc/dconf/db/local.d/05-fond | head -1 | cut -d"'"'"'" -f2 | sed "s|file://||"); [ -s "$f" ] && grep -q "picture-uri-dark" /etc/dconf/db/local.d/05-fond'
+
 # Tâche 4
 check "apps intégrées installées" 'rpm -q ghostty code penguin-mail helium-bin moby-engine distrobox mise'
 check "dépôts tiers signés (gpgcheck=1)" 'for r in /etc/yum.repos.d/{scottames-ghostty,imput-helium,vscode,mise}.repo; do grep -q "^gpgcheck=1" "$r" || exit 1; done'
