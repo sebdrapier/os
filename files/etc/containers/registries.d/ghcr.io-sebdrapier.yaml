@@ -1,0 +1,3 @@
+docker:
+  ghcr.io/sebdrapier:
+    use-sigstore-attachments: true

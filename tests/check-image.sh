@@ -52,4 +52,8 @@ check "notification « redémarrer » pour chaque utilisateur" 'systemctl --glob
 check "app Dispositions installée" '[ -x /usr/bin/os-dispositions ] && grep -q "^Exec=os-dispositions" /usr/share/applications/org.os.Dispositions.desktop && ls /usr/share/os/previews/{sobre,windows,macos}.svg'
 check "bibliothèques GTK4 + libadwaita de l'app présentes" 'python3 -c "import gi; gi.require_version(\"Gtk\",\"4.0\"); gi.require_version(\"Adw\",\"1\")"'
 
+# Tâche 8
+check "image signée exigée (policy.json)" 'python3 -c "import json;p=json.load(open(\"/etc/containers/policy.json\"));r=p[\"transports\"][\"docker\"][\"ghcr.io/sebdrapier/os\"][0];assert r[\"type\"]==\"sigstoreSigned\" and r[\"keyPath\"]==\"/etc/pki/containers/os.pub\""'
+check "clé publique de signature livrée" 'grep -q "BEGIN PUBLIC KEY" /etc/pki/containers/os.pub && grep -q "use-sigstore-attachments: true" /etc/containers/registries.d/ghcr.io-sebdrapier.yaml'
+
 exit $fail
