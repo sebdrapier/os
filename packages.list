@@ -5,3 +5,39 @@ gnome-shell
 gnome-control-center
 gnome-initial-setup
 xdg-desktop-portal-gnome
+
+# Socle (SPEC §4) — réseau sans greffons VPN
+NetworkManager
+NetworkManager-wifi
+iwlwifi-mvm-firmware
+amd-gpu-firmware
+amd-ucode-firmware
+# Son, caméra
+pipewire
+pipewire-pulseaudio
+wireplumber
+# Bluetooth, énergie, empreintes
+bluez
+power-profiles-daemon
+fprintd
+fprintd-pam
+# Impression et scan sans pilote
+cups
+cups-pk-helper
+avahi
+nss-mdns
+sane-airscan
+# Firmware, fichiers, apps
+fwupd
+nautilus
+gvfs
+flatpak
+# Session : trousseau, dossiers utilisateur, langue, polices
+gnome-keyring
+gnome-keyring-pam
+xdg-user-dirs
+xdg-user-dirs-gtk
+glibc-langpack-fr
+adwaita-sans-fonts
+adwaita-mono-fonts
+dconf

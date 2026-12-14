@@ -26,4 +26,4 @@ systemctl set-default graphical.target
 systemctl enable gdm.service
 dnf clean all
 # Ménage pour bootc container lint : rien dans /run, /tmp ni les journaux.
-rm -rf /run/dnf /var/log/dnf5.log /tmp/* /var/tmp/*
+rm -rf /run/dnf /run/cups /run/selinux-policy /var/log/dnf5.log* /tmp/* /var/tmp/*
