@@ -42,6 +42,7 @@ check "Docker actif au démarrage + utilisateurs ajoutés au groupe" 'systemctl 
 check "commande os installée" '/usr/bin/os --help | grep -q layout'
 check "liste des apps livrée (16 apps)" '[ $(grep -cvE "^\s*(#|$)" /usr/share/os/flatpaks.list) -eq 16 ]'
 check "synchro Flatpak au démarrage, après le réseau" 'systemctl is-enabled os-flatpak-sync.service && grep -q network-online.target /usr/lib/systemd/system/os-flatpak-sync.service'
+check "synchro Flatpak ne bloque pas le démarrage" 'grep -qx "Type=exec" /usr/lib/systemd/system/os-flatpak-sync.service'
 
 # Tâche 6
 check "mise à jour quotidienne préparée (timer actif)" 'systemctl is-enabled os-update.timer && grep -q "os update" /usr/lib/systemd/system/os-update.service'

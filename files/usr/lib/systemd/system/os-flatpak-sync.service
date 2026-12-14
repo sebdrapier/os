@@ -5,7 +5,7 @@ After=network-online.target
 # Sans réseau : échec, et nouvel essai au démarrage suivant (aucun fichier témoin écrit).
 
 [Service]
-Type=oneshot
+Type=exec
 ExecStart=/usr/bin/os sync
 Restart=on-failure
 RestartSec=5min

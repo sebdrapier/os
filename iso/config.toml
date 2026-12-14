@@ -6,4 +6,9 @@ lang fr_FR.UTF-8
 keyboard --vckeymap=us-intl --xlayouts='us (intl)','fr'
 timezone Europe/Paris --utc
 autopart --type=btrfs --encrypted --luks-version=luks2
+
+# Les mises à jour ne doivent accepter que des images signées (policy.json) : origine « signée ».
+%post
+bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry ghcr.io/sebdrapier/os:latest
+%end
 """

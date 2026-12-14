@@ -47,6 +47,9 @@ jobs:
 
       - uses: sigstore/cosign-installer@v3
         if: github.ref == 'refs/heads/main'
+        with:
+          # Signatures au format « sigstore attachments » lu par containers/image (bootc) : rester en cosign v2.
+          cosign-release: v2.4.1
 
       - name: Signer
         if: github.ref == 'refs/heads/main'

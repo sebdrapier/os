@@ -59,8 +59,14 @@ def write_list(path, ids):
         f.writelines(i + "\n" for i in sorted(ids))
 
 
+class FlatpakError(Exception):
+    pass
+
+
 def installed_apps():
     res = run(["flatpak", "list", "--system", "--app", "--columns=application"])
+    if res.returncode != 0:
+        raise FlatpakError(res.stderr.strip() or "flatpak list a échoué")
     return res.stdout.split()
 
 
@@ -100,6 +106,9 @@ def cmd_sync(_):
 def cmd_save(_):
     """Recopie les apps installées dans flatpaks.list du clone, puis commit et push."""
     path = os.path.join(REPO, "flatpaks.list")
+    if not os.path.isdir(REPO):
+        err(f"Clone du dépôt introuvable : {REPO}")
+        return 1
     write_list(path, installed_apps())
     git = ["git", "-C", REPO]
     status = run(git + ["status", "--porcelain"])
@@ -108,10 +117,14 @@ def cmd_save(_):
         err("flatpaks.list est à jour, mais rien n'a été commité : d'autres fichiers sont modifiés :\n  "
             + "\n  ".join(others))
         return 1
-    if not status.stdout.strip():
+    if status.stdout.strip():
+        steps = (["add", "flatpaks.list"], ["commit", "-m", "apps : os save"], ["push"])
+    elif run(git + ["rev-list", "--count", "@{u}..HEAD"]).stdout.strip() not in ("", "0"):
+        steps = (["push"],)  # commit d'un « os save » précédent resté local (push refusé)
+    else:
         print("Rien à enregistrer : la liste est déjà à jour.")
         return 0
-    for step in (["add", "flatpaks.list"], ["commit", "-m", "apps : os save"], ["push"]):
+    for step in steps:
         res = run(git + step)
         if res.returncode != 0:
             err(f"git {step[0]} a échoué (flatpaks.list est écrit, rien n'est perdu) :\n{res.stderr.strip()}")
@@ -212,6 +225,16 @@ def cmd_try(_):
     os.execv(os.path.join(REPO, "bin", "try-vm"), ["try-vm"])
 
 
+def guarded(f):
+    def wrapper(args):
+        try:
+            return f(args)
+        except FlatpakError as e:
+            err(f"Flatpak indisponible, rien n'a été modifié : {e}")
+            return 2
+    return wrapper
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="os", description="Piloter le système.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -226,7 +249,7 @@ def main(argv=None):
     sub.add_parser("sync", help=argparse.SUPPRESS).set_defaults(f=cmd_sync)
     sub.add_parser("update", help=argparse.SUPPRESS).set_defaults(f=cmd_update)
     args = p.parse_args(argv)
-    return args.f(args)
+    return guarded(args.f)(args)
 
 
 if __name__ == "__main__":

@@ -126,6 +126,21 @@ class Commandes(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertEqual((self.tmp / "flatpaks.list").read_text(), "# apps\na.a\n")
 
+    def test_save_repousse_un_commit_en_attente(self):
+        run = FakeRun([
+            (["flatpak", "list"], 0, "a.a\nb.b\n"),
+            (["git", "-C", str(self.tmp), "status"], 0, ""),
+            (["git", "-C", str(self.tmp), "rev-list"], 0, "1\n"),
+        ])
+        osctl.run = run
+        self.assertEqual(call(["save"])[0], 0)
+        self.assertIn(["git", "-C", str(self.tmp), "push"], run.calls)
+
+    def test_save_flatpak_en_panne_ne_vide_pas_la_liste(self):
+        osctl.run = FakeRun([(["flatpak", "list"], 1, "")])
+        self.assertEqual(call(["save"])[0], 2)
+        self.assertEqual((self.tmp / "flatpaks.list").read_text(), "# apps\na.a\nb.b\n")
+
     def test_layout_extension_absente(self):
         osctl.run = FakeRun([(["gnome-extensions", "list"], 0, "x@y\n")])
         code, sortie = call(["layout", "sobre"])
