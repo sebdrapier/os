@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Construit l'image, la convertit en disque qcow2 et la démarre dans une VM (qemu + KVM).
+# Son non émulé (le backend pipewire de qemu plante ici) : le micro se teste sur le vrai ThinkPad.
 # Crée un compte de test « essai » (mot de passe aléatoire affiché) et ouvre SSH sur localhost:2222.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -7,20 +8,21 @@ OUT=output
 IMG=localhost/os:dev
 mkdir -p "$OUT"
 
-podman build -t "$IMG" .
-podman save "$IMG" | sudo podman load
-
-PASS=$(head -c 12 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c 12)
-KEY=$(cat ~/.ssh/id_ed25519.pub 2>/dev/null || cat ~/.ssh/id_rsa.pub 2>/dev/null || true)
-cat > "$OUT/config.toml" <<TOML
+# --vm-seule : relancer la VM sur le disque existant, sans reconstruire (pas de sudo).
+if [ "${1:-}" != "--vm-seule" ] || [ ! -f "$OUT/qcow2/disk.qcow2" ]; then
+  podman build -t "$IMG" .
+  podman save "$IMG" | sudo podman load
+  PASS=$(head -c 12 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c 12)
+  KEY=$(cat ~/.ssh/id_ed25519.pub 2>/dev/null || cat ~/.ssh/id_rsa.pub 2>/dev/null || true)
+  echo "$PASS" > "$OUT/essai.pass"
+  cat > "$OUT/config.toml" <<TOML
 [[customizations.user]]
 name = "essai"
 password = "$PASS"
 key = "$KEY"
 groups = ["wheel"]
 TOML
-
-if [ "${1:-}" != "--no-rebuild-disk" ] || [ ! -f "$OUT/qcow2/disk.qcow2" ]; then
+  rm -f "$OUT/ovmf-vars.bin"
   sudo podman run --rm --privileged --pull=newer \
     --security-opt label=type:unconfined_t \
     -v "$PWD/$OUT:/output" \
@@ -32,14 +34,12 @@ if [ "${1:-}" != "--no-rebuild-disk" ] || [ ! -f "$OUT/qcow2/disk.qcow2" ]; then
 fi
 
 [ -f "$OUT/ovmf-vars.bin" ] || cp /usr/share/qemu/ovmf-x86_64-4m-vars.bin "$OUT/ovmf-vars.bin"
-echo "Compte de test : essai / $PASS  —  ssh -p 2222 essai@localhost"
-echo "$PASS" > "$OUT/essai.pass"
+echo "Compte de test : essai / $(cat "$OUT/essai.pass")  —  ssh -p 2222 essai@localhost"
 # Moniteur qemu (captures d'écran : echo 'screendump out.ppm' | socat - UNIX-CONNECT:output/qemu.sock)
 exec qemu-system-x86_64 -enable-kvm -m 6144 -smp 4 -cpu host -machine q35 \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/qemu/ovmf-x86_64-4m-code.bin \
   -drive if=pflash,format=raw,file="$OUT/ovmf-vars.bin" \
   -drive file="$OUT/qcow2/disk.qcow2",if=virtio \
-  -device virtio-vga-gl -display gtk,gl=on \
+  -device virtio-vga -display gtk \
   -nic user,model=virtio,hostfwd=tcp::2222-:22 \
-  -audiodev pipewire,id=snd -device intel-hda -device hda-duplex,audiodev=snd \
   -monitor unix:"$OUT/qemu.sock",server,nowait

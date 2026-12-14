@@ -13,6 +13,8 @@ check() { # $1 = description, $2 = commande shell exécutée dans l'image
 check "aucune app GNOME par défaut" '! rpm -q gnome-maps gnome-weather gnome-contacts gnome-calculator gnome-software firefox'
 check "cible graphique + GDM" '[ "$(systemctl get-default)" = graphical.target ] && systemctl is-enabled gdm'
 
+check "bibliothèques du bureau complètes (gnome-shell, GTK4)" '! ldd /usr/bin/gnome-shell /usr/lib64/libgtk-4.so.1 /usr/lib64/libadwaita-1.so.0 | grep -q "not found"'
+
 # Tâche 2
 check "aucun greffon VPN" '! rpm -qa | grep -qi vpn'
 check "socle installé" 'rpm -q NetworkManager-wifi pipewire wireplumber bluez power-profiles-daemon fprintd cups sane-airscan fwupd nautilus flatpak'
