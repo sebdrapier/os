@@ -1,0 +1,7 @@
+# Paquets RPM de l'image, un par ligne. Installés sans dépendances faibles (SPEC §2).
+# Bureau minimal
+gdm
+gnome-shell
+gnome-control-center
+gnome-initial-setup
+xdg-desktop-portal-gnome

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Construit l'image, la convertit en disque qcow2 et la démarre dans une VM (qemu + KVM).
+# Crée un compte de test « essai » (mot de passe aléatoire affiché) et ouvre SSH sur localhost:2222.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+OUT=output
+IMG=localhost/os:dev
+mkdir -p "$OUT"
+
+podman build -t "$IMG" .
+podman save "$IMG" | sudo podman load
+
+PASS=$(head -c 12 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c 12)
+KEY=$(cat ~/.ssh/id_ed25519.pub 2>/dev/null || cat ~/.ssh/id_rsa.pub 2>/dev/null || true)
+cat > "$OUT/config.toml" <<TOML
+[[customizations.user]]
+name = "essai"
+password = "$PASS"
+key = "$KEY"
+groups = ["wheel"]
+TOML
+
+if [ "${1:-}" != "--no-rebuild-disk" ] || [ ! -f "$OUT/qcow2/disk.qcow2" ]; then
+  sudo podman run --rm --privileged --pull=newer \
+    --security-opt label=type:unconfined_t \
+    -v "$PWD/$OUT:/output" \
+    -v "$PWD/$OUT/config.toml:/config.toml:ro" \
+    -v /var/lib/containers/storage:/var/lib/containers/storage \
+    quay.io/centos-bootc/bootc-image-builder:latest \
+    --type qcow2 --rootfs btrfs --use-librepo=True "$IMG"
+  sudo chown -R "$USER:" "$OUT"
+fi
+
+echo "Compte de test : essai / $PASS  —  ssh -p 2222 essai@localhost"
+exec qemu-system-x86_64 -enable-kvm -m 4096 -smp 4 -cpu host \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/qemu/ovmf-x86_64-code.bin \
+  -drive file="$OUT/qcow2/disk.qcow2",if=virtio \
+  -device virtio-vga-gl -display gtk,gl=on \
+  -nic user,model=virtio,hostfwd=tcp::2222-:22 \
+  -audiodev pipewire,id=snd -device intel-hda -device hda-duplex,audiodev=snd
