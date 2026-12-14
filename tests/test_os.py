@@ -173,6 +173,13 @@ class Commandes(unittest.TestCase):
         last_reset = max(i for i, c in enumerate(run.calls) if c[:2] == ["dconf", "reset"])
         self.assertIn(["dconf", "write", key, "74"], run.calls[last_reset:])
 
+    def test_layout_garde_les_apps_epinglees(self):
+        key = "/org/gnome/shell/extensions/arcmenu/pinned-apps"
+        run = FakeRun([(["gnome-extensions", "list"], 0, "x@y\nz@w\n"), (["dconf", "read", key], 0, "[{'id': 'a.desktop'}]\n")])
+        osctl.run = run
+        call(["layout", "sobre"])
+        self.assertIn(["dconf", "write", key, "[{'id': 'a.desktop'}]"], run.calls)
+
     def test_layout_inconnue(self):
         osctl.run = FakeRun([])
         code, sortie = call(["layout", "foo"])

@@ -39,6 +39,9 @@ check "réglages compilés dans chaque extension qui en a" 'for d in /usr/share/
 
 check "fond d'écran par défaut livré" 'f=$(grep -h "^picture-uri=" /etc/dconf/db/local.d/05-fond | head -1 | cut -d"'"'"'" -f2 | sed "s|file://||"); [ -s "$f" ] && grep -q "picture-uri-dark" /etc/dconf/db/local.d/05-fond'
 
+check "favoris : chaque app épinglée existe (image ou flatpaks.list)" '[ -f /etc/dconf/db/local.d/06-favoris ] && for id in $(grep -ho "[A-Za-z0-9.-]*\.desktop" /etc/dconf/db/local.d/06-favoris | sort -u); do [ -f /usr/share/applications/$id ] || grep -qx "${id%.desktop}" /usr/share/os/flatpaks.list || { echo $id; exit 1; }; done'
+check "manettes reconnues par Steam (règles udev)" 'rpm -q steam-devices'
+
 # Tâche 4
 check "apps intégrées installées" 'rpm -q ghostty code penguin-mail helium-bin moby-engine distrobox mise'
 check "dépôts tiers signés (gpgcheck=1)" 'for r in /etc/yum.repos.d/{scottames-ghostty,imput-helium,vscode,mise}.repo; do grep -q "^gpgcheck=1" "$r" || exit 1; done'

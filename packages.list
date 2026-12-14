@@ -63,3 +63,6 @@ mise
 # App Dispositions
 python3-gobject
 libadwaita
+
+# Jeux : règles udev des manettes pour Steam (Flatpak)
+steam-devices

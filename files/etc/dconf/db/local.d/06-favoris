@@ -1,0 +1,6 @@
+# Apps épinglées par défaut : barre des tâches / dock, et menu ArcMenu.
+[org/gnome/shell]
+favorite-apps=['helium.desktop', 'org.gnome.Nautilus.desktop', 'io.github.c9dev.PenguinMail.desktop', 'com.mitchellh.ghostty.desktop', 'com.microsoft.VSCode.desktop', 'io.github.kolunmi.Bazaar.desktop']
+
+[org/gnome/shell/extensions/arcmenu]
+pinned-apps=[{'id': 'helium.desktop'}, {'id': 'org.gnome.Nautilus.desktop'}, {'id': 'io.github.c9dev.PenguinMail.desktop'}, {'id': 'com.mitchellh.ghostty.desktop'}, {'id': 'com.microsoft.VSCode.desktop'}, {'id': 'org.onlyoffice.desktopeditors.desktop'}, {'id': 'io.github.kolunmi.Bazaar.desktop'}, {'id': 'org.gnome.Settings.desktop'}, {'id': 'org.os.Dispositions.desktop'}]

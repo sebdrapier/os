@@ -19,7 +19,8 @@ LAYOUTS = "/usr/share/os/layouts"
 RESET_PATHS = ["/org/gnome/shell/extensions/dash-to-panel/", "/org/gnome/shell/extensions/dash-to-dock/",
                "/org/gnome/shell/extensions/arcmenu/"]
 KEEP_KEYS = ["/org/gnome/shell/extensions/dash-to-panel/extension-version",  # sinon « mis à jour ! » à chaque fois
-             "/org/gnome/shell/extensions/arcmenu/update-notifier-project-version"]
+             "/org/gnome/shell/extensions/arcmenu/update-notifier-project-version",
+             "/org/gnome/shell/extensions/arcmenu/pinned-apps"]  # épinglées par l utilisateur
 REPO = os.path.expanduser("~/dev/os")         # clone de travail (os save, os try)
 REMOTE = "flathub"
 USER_STATE = os.path.expanduser("~/.local/state/os")  # dernière disposition appliquée
