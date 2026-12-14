@@ -31,10 +31,15 @@ if [ "${1:-}" != "--no-rebuild-disk" ] || [ ! -f "$OUT/qcow2/disk.qcow2" ]; then
   sudo chown -R "$USER:" "$OUT"
 fi
 
+[ -f "$OUT/ovmf-vars.bin" ] || cp /usr/share/qemu/ovmf-x86_64-4m-vars.bin "$OUT/ovmf-vars.bin"
 echo "Compte de test : essai / $PASS  —  ssh -p 2222 essai@localhost"
-exec qemu-system-x86_64 -enable-kvm -m 4096 -smp 4 -cpu host \
-  -drive if=pflash,format=raw,readonly=on,file=/usr/share/qemu/ovmf-x86_64-code.bin \
+echo "$PASS" > "$OUT/essai.pass"
+# Moniteur qemu (captures d'écran : echo 'screendump out.ppm' | socat - UNIX-CONNECT:output/qemu.sock)
+exec qemu-system-x86_64 -enable-kvm -m 6144 -smp 4 -cpu host -machine q35 \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/qemu/ovmf-x86_64-4m-code.bin \
+  -drive if=pflash,format=raw,file="$OUT/ovmf-vars.bin" \
   -drive file="$OUT/qcow2/disk.qcow2",if=virtio \
   -device virtio-vga-gl -display gtk,gl=on \
   -nic user,model=virtio,hostfwd=tcp::2222-:22 \
-  -audiodev pipewire,id=snd -device intel-hda -device hda-duplex,audiodev=snd
+  -audiodev pipewire,id=snd -device intel-hda -device hda-duplex,audiodev=snd \
+  -monitor unix:"$OUT/qemu.sock",server,nowait
