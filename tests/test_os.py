@@ -70,6 +70,7 @@ class Commandes(unittest.TestCase):
         osctl.LAYOUTS = str(layouts)
         osctl.REPO = str(self.tmp)
         osctl.sleep = lambda s: None
+        osctl.USER_STATE = str(self.tmp / "user-state")
 
     def test_sync_sans_reseau_reessaie(self):
         osctl.run = FakeRun([
@@ -142,6 +143,17 @@ class Commandes(unittest.TestCase):
         code, sortie = call(["layout", "foo"])
         self.assertEqual(code, 1)
         self.assertIn("sobre", sortie)
+
+    def test_layout_courante_par_defaut(self):
+        osctl.run = FakeRun([])
+        code, sortie = call(["layout", "--current"])
+        self.assertEqual((code, sortie.strip()), (0, "sobre"))
+
+    def test_layout_memorisee_apres_application(self):
+        osctl.run = FakeRun([(["gnome-extensions", "list"], 0, "x@y\nz@w\n")])
+        (pathlib.Path(osctl.LAYOUTS) / "macos.dconf").write_text("[org/gnome/shell]\nenabled-extensions=['x@y']\n")
+        call(["layout", "macos"])
+        self.assertEqual(call(["layout", "--current"])[1].strip(), "macos")
 
 
 class MiseAJour(unittest.TestCase):

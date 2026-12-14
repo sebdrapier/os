@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Dispositions
+Comment=Choisir l'apparence du bureau : sobre, Windows ou macOS
+Exec=os-dispositions
+Icon=preferences-desktop-appearance
+Categories=Settings;DesktopSettings;GTK;
+Keywords=disposition;barre;dock;apparence;zorin;
+StartupNotify=true

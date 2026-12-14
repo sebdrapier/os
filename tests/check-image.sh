@@ -48,4 +48,8 @@ check "mise à jour quotidienne préparée (timer actif)" 'systemctl is-enabled 
 check "jamais de redémarrage automatique" '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer 2>&1)" = masked ]'
 check "notification « redémarrer » pour chaque utilisateur" 'systemctl --global is-enabled os-update-notify.path && grep -q update-staged /usr/lib/systemd/user/os-update-notify.path'
 
+# Tâche 7
+check "app Dispositions installée" '[ -x /usr/bin/os-dispositions ] && grep -q "^Exec=os-dispositions" /usr/share/applications/org.os.Dispositions.desktop && ls /usr/share/os/previews/{sobre,windows,macos}.svg'
+check "bibliothèques GTK4 + libadwaita de l'app présentes" 'python3 -c "import gi; gi.require_version(\"Gtk\",\"4.0\"); gi.require_version(\"Adw\",\"1\")"'
+
 exit $fail

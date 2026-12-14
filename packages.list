@@ -56,3 +56,7 @@ helium-bin
 moby-engine
 distrobox
 mise
+
+# App Dispositions
+python3-gobject
+libadwaita

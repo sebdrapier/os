@@ -17,6 +17,8 @@ RUN_DIR = "/run/os"                           # update-staged : lu par la notifi
 LAYOUTS = "/usr/share/os/layouts"
 REPO = os.path.expanduser("~/dev/os")         # clone de travail (os save, os try)
 REMOTE = "flathub"
+USER_STATE = os.path.expanduser("~/.local/state/os")  # dernière disposition appliquée
+DEFAULT_LAYOUT = "sobre"
 sleep = time.sleep
 
 
@@ -122,7 +124,21 @@ def layout_names():
     return sorted(f[:-6] for f in os.listdir(LAYOUTS) if f.endswith(".dconf"))
 
 
+def current_layout():
+    try:
+        with open(os.path.join(USER_STATE, "layout")) as f:
+            return f.read().strip() or DEFAULT_LAYOUT
+    except FileNotFoundError:
+        return DEFAULT_LAYOUT
+
+
 def cmd_layout(args):
+    if args.current:
+        print(current_layout())
+        return 0
+    if not args.name:
+        err("Préciser une disposition, ou --current.")
+        return 1
     names = layout_names()
     if args.name not in names:
         err(f"Disposition inconnue : {args.name}. Disponibles : {', '.join(names)}")
@@ -145,6 +161,9 @@ def cmd_layout(args):
     if absent:
         err("Disposition appliquée, mais ces extensions ne se sont pas chargées : " + ", ".join(absent))
         return 2
+    os.makedirs(USER_STATE, exist_ok=True)
+    with open(os.path.join(USER_STATE, "layout"), "w") as f:
+        f.write(args.name + "\n")
     print(f"Disposition « {args.name} » appliquée.")
     return 0
 
@@ -199,7 +218,8 @@ def main(argv=None):
     sub.add_parser("status", help="image, mise à jour en attente, apps hors liste").set_defaults(f=cmd_status)
     sub.add_parser("save", help="enregistrer les apps installées dans le dépôt").set_defaults(f=cmd_save)
     lp = sub.add_parser("layout", help="changer de disposition")
-    lp.add_argument("name")
+    lp.add_argument("name", nargs="?")
+    lp.add_argument("--current", action="store_true", help="afficher la disposition active")
     lp.set_defaults(f=cmd_layout)
     sub.add_parser("rollback", help="revenir à l'image précédente").set_defaults(f=cmd_rollback)
     sub.add_parser("try", help="construire l'image et la lancer en VM").set_defaults(f=cmd_try)
