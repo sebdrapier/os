@@ -1,0 +1,18 @@
+# Disposition « tactile » : barre en haut + grand dock fixe pleine largeur en bas, grosses icônes pour le doigt.
+[org/gnome/shell]
+enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'appindicatorsupport@rgcjonas.gmail.com', 'gsconnect@andyholmes.github.io', 'tilingshell@ferrarodomenico.com', 'clipboard-indicator@tudmotu.com']
+disable-user-extensions=false
+
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='BOTTOM'
+dock-fixed=true
+autohide=false
+intellihide=false
+extend-height=true
+dash-max-icon-size=64
+transparency-mode='FIXED'
+background-opacity=0.6
+custom-theme-shrink=true
+running-indicator-style='DOTS'
+show-trash=false
+show-mounts=false

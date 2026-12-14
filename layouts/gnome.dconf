@@ -1,0 +1,4 @@
+# Disposition « gnome » : GNOME tel quel — barre en haut, vue d'ensemble pour lancer et changer de fenêtre.
+[org/gnome/shell]
+enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'gsconnect@andyholmes.github.io', 'tilingshell@ferrarodomenico.com', 'clipboard-indicator@tudmotu.com']
+disable-user-extensions=false

@@ -153,6 +153,26 @@ class Commandes(unittest.TestCase):
         self.assertEqual(call(["layout", "sobre"])[0], 0)
         self.assertIn(["dconf", "load", "/"], run.calls)
 
+    def test_layout_repart_de_zero(self):
+        """Une disposition ne garde rien de la précédente : réglages des extensions remis à zéro avant."""
+        run = FakeRun([(["gnome-extensions", "list"], 0, "x@y\nz@w\n")])
+        osctl.run = run
+        call(["layout", "sobre"])
+        load = run.calls.index(["dconf", "load", "/"])
+        resets = [c[3] for c in run.calls[:load] if c[:3] == ["dconf", "reset", "-f"]]
+        for path in ("/org/gnome/shell/extensions/dash-to-panel/", "/org/gnome/shell/extensions/dash-to-dock/",
+                     "/org/gnome/shell/extensions/arcmenu/"):
+            self.assertIn(path, resets)
+
+    def test_layout_garde_les_versions_des_extensions(self):
+        """Sinon Dash to Panel croit avoir été mis à jour et le notifie à chaque changement."""
+        key = "/org/gnome/shell/extensions/dash-to-panel/extension-version"
+        run = FakeRun([(["gnome-extensions", "list"], 0, "x@y\nz@w\n"), (["dconf", "read", key], 0, "74\n")])
+        osctl.run = run
+        call(["layout", "sobre"])
+        last_reset = max(i for i, c in enumerate(run.calls) if c[:2] == ["dconf", "reset"])
+        self.assertIn(["dconf", "write", key, "74"], run.calls[last_reset:])
+
     def test_layout_inconnue(self):
         osctl.run = FakeRun([])
         code, sortie = call(["layout", "foo"])

@@ -1,4 +1,4 @@
-# Disposition « windows » : barre pleine largeur en bas, menu Démarrer, icônes à gauche.
+# Disposition « windows » : barre pleine largeur en bas, menu Démarrer, fenêtres listées avec leur titre (Windows 10).
 [org/gnome/shell]
 enabled-extensions=['dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com', 'appindicatorsupport@rgcjonas.gmail.com', 'gsconnect@andyholmes.github.io', 'tilingshell@ferrarodomenico.com', 'clipboard-indicator@tudmotu.com']
 disable-user-extensions=false
@@ -14,7 +14,9 @@ appicon-margin=4
 dot-style-focused='METRO'
 dot-style-unfocused='METRO'
 trans-use-custom-opacity=false
+trans-panel-opacity=0.85
 intellihide=false
+group-apps=false
 
 [org/gnome/shell/extensions/arcmenu]
 menu-layout='windows'

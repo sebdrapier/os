@@ -30,7 +30,8 @@ EXTS="dash-to-panel@jderose9.github.com dash-to-dock@micxgx.gmail.com arcmenu@ar
 check "7 extensions installées pour le GNOME de l'image" "for e in $EXTS; do [ -f /usr/share/gnome-shell/extensions/\$e/metadata.json ] || exit 1; grep -q \"\\\"\$(gnome-shell --version | grep -oE '[0-9]+' | head -1)\\\"\" /usr/share/gnome-shell/extensions/\$e/metadata.json || exit 1; done"
 check "liste des extensions livrée" "[ \$(wc -l < /usr/share/os/extensions.txt) -eq 7 ]"
 check "schémas des extensions compilés" 'gsettings list-schemas | grep -q org.gnome.shell.extensions.arcmenu && gsettings list-schemas | grep -q org.gnome.shell.extensions.tilingshell'
-check "3 dispositions livrées" 'for l in sobre windows macos; do grep -q enabled-extensions /usr/share/os/layouts/$l.dconf || exit 1; done'
+check "les 12 dispositions de Zorin Pro livrées" 'for l in sobre windows windows11 windows-classique macos chromeos compacte ubuntu elementary cinnamon gnome tactile; do grep -q enabled-extensions /usr/share/os/layouts/$l.dconf || { echo $l; exit 1; }; done'
+check "chaque disposition : extensions installées, menu ArcMenu valide, aperçu, nom dans l app" 'for f in /usr/share/os/layouts/*.dconf; do l=$(basename $f .dconf); for e in $(grep ^enabled-extensions $f | grep -o "[a-z0-9.@-]*@[a-z0-9.-]*"); do [ -d /usr/share/gnome-shell/extensions/$e ] || { echo "$l: $e"; exit 1; }; done; m=$(grep -o "^menu-layout=.*" $f | cut -d"'"'"'" -f2); [ -z "$m" ] || grep -q "value=.$m." /usr/share/gnome-shell/extensions/arcmenu@arcmenu.com/schemas/*.xml || { echo "$l: menu $m"; exit 1; }; [ -s /usr/share/os/previews/$l.png ] || { echo "$l: aperçu"; exit 1; }; grep -q "(\"$l\"," /usr/bin/os-dispositions || { echo "$l: app"; exit 1; }; done'
 check "sobre = disposition par défaut" 'cmp -s /usr/share/os/layouts/sobre.dconf /etc/dconf/db/local.d/10-layout'
 
 check "ArcMenu : bibliothèque GMenu présente" 'ls /usr/lib64/girepository-1.0/GMenu-3.0.typelib'
@@ -57,7 +58,7 @@ check "jamais de redémarrage automatique" '[ "$(systemctl is-enabled bootc-fetc
 check "notification « redémarrer » pour chaque utilisateur" 'systemctl --global is-enabled os-update-notify.path && grep -q update-staged /usr/lib/systemd/user/os-update-notify.path'
 
 # Tâche 7
-check "app Dispositions installée" '[ -x /usr/bin/os-dispositions ] && grep -q "^Exec=os-dispositions" /usr/share/applications/org.os.Dispositions.desktop && ls /usr/share/os/previews/{sobre,windows,macos}.svg'
+check "app Dispositions installée" '[ -x /usr/bin/os-dispositions ] && grep -q "^Exec=os-dispositions" /usr/share/applications/org.os.Dispositions.desktop && ls /usr/share/os/previews/sobre.png'
 check "bibliothèques GTK4 + libadwaita de l'app présentes" 'python3 -c "import gi; gi.require_version(\"Gtk\",\"4.0\"); gi.require_version(\"Adw\",\"1\")"'
 
 # Tâche 8

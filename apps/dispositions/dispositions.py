@@ -16,22 +16,32 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 APP_ID = "org.os.Dispositions"
 OS_BIN = os.environ.get("OS_BIN", "/usr/bin/os")
 PREVIEWS = os.environ.get("OS_PREVIEWS", "/usr/share/os/previews")
-LAYOUTS = [
-    ("sobre", "Sobre", "Barre flottante, icônes au centre"),
-    ("windows", "Windows", "Barre pleine largeur, menu Démarrer"),
+LAYOUTS = [  # les 12 dispositions de Zorin OS Pro
+    ("sobre", "Zorin", "Barre flottante, icônes au centre"),
+    ("windows", "Windows", "Barre pleine largeur, fenêtres listées"),
+    ("windows11", "Windows 11", "Menu et icônes au centre"),
+    ("windows-classique", "Windows classique", "Menu à colonnes, barre fine"),
     ("macos", "macOS", "Barre en haut, dock en bas"),
+    ("chromeos", "ChromeOS", "Étagère, lanceur à gauche"),
+    ("compacte", "Compacte", "Barre très fine"),
+    ("ubuntu", "Ubuntu", "Dock sur la hauteur à gauche"),
+    ("elementary", "elementary OS", "Menu Applications, petit dock"),
+    ("cinnamon", "Cinnamon", "Menu à catégories, façon Mint"),
+    ("gnome", "GNOME", "GNOME tel quel"),
+    ("tactile", "Tactile", "Grosses icônes pour le doigt"),
 ]
 
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Dispositions", default_width=760, default_height=380)
+        super().__init__(application=app, title="Dispositions", default_width=960, default_height=640)
         self.toasts = Adw.ToastOverlay()
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar())
 
-        cards = Gtk.Box(spacing=18, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
-                        margin_top=24, margin_bottom=24, margin_start=24, margin_end=24)
+        cards = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, max_children_per_line=3,
+                            min_children_per_line=3, column_spacing=12, row_spacing=12, valign=Gtk.Align.START,
+                            margin_top=18, margin_bottom=24, margin_start=18, margin_end=18)
         self.buttons = {}
         group = None
         for name, title, subtitle in LAYOUTS:
@@ -39,8 +49,9 @@ class Window(Adw.ApplicationWindow):
             group = group or btn
             btn.add_css_class("flat")
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            pic = Gtk.Picture.new_for_filename(os.path.join(PREVIEWS, f"{name}.svg"))
-            pic.set_size_request(210, 131)
+            pic = Gtk.Picture.new_for_filename(os.path.join(PREVIEWS, f"{name}.png"))
+            pic.set_size_request(280, 175)
+            pic.set_content_fit(Gtk.ContentFit.CONTAIN)
             pic.add_css_class("card")
             box.append(pic)
             box.append(Gtk.Label(label=title, css_classes=["heading"]))
@@ -50,8 +61,8 @@ class Window(Adw.ApplicationWindow):
             cards.append(btn)
             self.buttons[name] = btn
 
-        clamp = Adw.Clamp(maximum_size=760, child=cards)
-        view.set_content(clamp)
+        view.set_content(Gtk.ScrolledWindow(child=Adw.Clamp(maximum_size=960, child=cards),
+                                            hscrollbar_policy=Gtk.PolicyType.NEVER))
         self.toasts.set_child(view)
         self.set_content(self.toasts)
 

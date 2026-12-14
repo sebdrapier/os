@@ -67,16 +67,28 @@ activées par défaut via dconf système :
 Les numéros sont les identifiants extensions.gnome.org.
 
 ### Dispositions
-Une disposition = un fichier `layouts/<nom>.dconf` (extensions actives et leurs réglages).
+Une disposition = un fichier `layouts/<nom>.dconf` (extensions actives et leurs réglages). On reprend les
+12 dispositions de Zorin OS 18 Pro. `os layout` remet à zéro les réglages des extensions avant d'en appliquer une :
+rien ne reste de la précédente.
 
 | Nom | Description |
 |---|---|
 | `sobre` (**par défaut**) | façon Zorin 18 : barre flottante arrondie en bas, menu à gauche, icônes au centre |
-| `windows` | barre pleine largeur en bas, menu Démarrer, icônes à gauche |
+| `windows` | barre pleine largeur en bas, menu Démarrer, fenêtres listées avec leur titre |
+| `windows11` | barre pleine largeur, menu et icônes centrés |
+| `windows-classique` | barre fine, menu à colonnes (Windows 7), fenêtres avec titre |
 | `macos` | barre fine en haut + dock flottant centré en bas |
+| `chromeos` | étagère en bas, lanceur à gauche, icônes au centre |
+| `compacte` | barre très fine pleine largeur |
+| `ubuntu` | barre en haut + dock fixe sur toute la hauteur à gauche |
+| `elementary` | barre en haut avec menu « Applications » + petit dock centré en bas |
+| `cinnamon` | barre pleine largeur, menu à catégories façon Linux Mint |
+| `gnome` | GNOME tel quel |
+| `tactile` | barre en haut + grand dock fixe en bas, grosses icônes |
 
-**App « Dispositions »** (à écrire, dans `apps/dispositions/`) : GTK4 / libadwaita, 3 vignettes, un clic applique la
-disposition (même code que `os layout`). C'est l'équivalent de *Zorin Appearance*. Elle est livrée dans l'image.
+**App « Dispositions »** (`apps/dispositions/`) : GTK4 / libadwaita, une grille de 12 vignettes (captures réelles,
+`previews/<nom>.png`), un clic applique la disposition via `os layout`. C'est l'équivalent de *Zorin Appearance*.
+Elle est livrée dans l'image.
 
 ## 6. Apps
 
@@ -135,7 +147,7 @@ os/
 ├── Containerfile          # FROM fedora-bootc:<version> + socle + GNOME + extensions + apps image
 ├── packages.list          # paquets RPM, un par ligne
 ├── flatpaks.list          # apps Flatpak (section 6)
-├── layouts/               # sobre.dconf · windows.dconf · macos.dconf
+├── layouts/               # les 12 dispositions (<nom>.dconf)
 ├── files/                 # copié tel quel dans l'image (/etc, /usr…)
 ├── apps/dispositions/     # l'app de choix de disposition
 ├── bin/os                 # la commande

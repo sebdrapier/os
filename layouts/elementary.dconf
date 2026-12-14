@@ -1,0 +1,24 @@
+# Disposition « elementary » : barre en haut avec menu Applications + petit dock centré en bas (elementary OS).
+[org/gnome/shell]
+enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'arcmenu@arcmenu.com', 'appindicatorsupport@rgcjonas.gmail.com', 'gsconnect@andyholmes.github.io', 'tilingshell@ferrarodomenico.com', 'clipboard-indicator@tudmotu.com']
+disable-user-extensions=false
+
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='BOTTOM'
+dock-fixed=false
+autohide=true
+intellihide=true
+extend-height=false
+dash-max-icon-size=40
+transparency-mode='FIXED'
+background-opacity=0.6
+custom-theme-shrink=true
+running-indicator-style='DOTS'
+show-trash=false
+show-mounts=false
+
+[org/gnome/shell/extensions/arcmenu]
+menu-layout='elementary'
+position-in-panel='Left'
+menu-button-appearance='Text'
+menu-button-text='Applications'

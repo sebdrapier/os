@@ -16,6 +16,10 @@ STATE_DIR = "/var/lib/os"                     # fichiers témoins de synchro
 RUN_DIR = "/run/os"                           # update-staged : lu par la notification
 CMDLINE = "/proc/cmdline"
 LAYOUTS = "/usr/share/os/layouts"
+RESET_PATHS = ["/org/gnome/shell/extensions/dash-to-panel/", "/org/gnome/shell/extensions/dash-to-dock/",
+               "/org/gnome/shell/extensions/arcmenu/"]
+KEEP_KEYS = ["/org/gnome/shell/extensions/dash-to-panel/extension-version",  # sinon « mis à jour ! » à chaque fois
+             "/org/gnome/shell/extensions/arcmenu/update-notifier-project-version"]
 REPO = os.path.expanduser("~/dev/os")         # clone de travail (os save, os try)
 REMOTE = "flathub"
 USER_STATE = os.path.expanduser("~/.local/state/os")  # dernière disposition appliquée
@@ -159,6 +163,12 @@ def cmd_layout(args):
         return 1
     with open(os.path.join(LAYOUTS, args.name + ".dconf")) as f:
         content = f.read()
+    kept = {k: run(["dconf", "read", k]).stdout.strip() for k in KEEP_KEYS}
+    for path in RESET_PATHS:  # repartir de zéro : rien ne reste de la disposition précédente
+        run(["dconf", "reset", "-f", path])
+    for k, v in kept.items():
+        if v:
+            run(["dconf", "write", k, v])
     res = run(["dconf", "load", "/"], input=content)
     if res.returncode != 0:
         err(f"dconf a refusé la disposition : {res.stderr.strip()}")

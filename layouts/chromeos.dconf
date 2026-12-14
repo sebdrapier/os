@@ -1,0 +1,23 @@
+# Disposition « chromeos » : étagère en bas, lanceur à gauche, icônes au centre (ChromeOS).
+[org/gnome/shell]
+enabled-extensions=['dash-to-panel@jderose9.github.com', 'arcmenu@arcmenu.com', 'appindicatorsupport@rgcjonas.gmail.com', 'gsconnect@andyholmes.github.io', 'tilingshell@ferrarodomenico.com', 'clipboard-indicator@tudmotu.com']
+disable-user-extensions=false
+
+[org/gnome/shell/extensions/dash-to-panel]
+panel-positions='{"0":"BOTTOM"}'
+panel-sizes='{"0":48}'
+panel-element-positions='{"0":[{"element":"showAppsButton","visible":false,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"centerBox","visible":true,"position":"stackedBR"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":false,"position":"stackedBR"}]}'
+panel-top-bottom-margins=0
+panel-side-margins=0
+global-border-radius=0
+appicon-margin=4
+dot-style-focused='DOTS'
+dot-style-unfocused='DOTS'
+trans-use-custom-opacity=true
+trans-panel-opacity=0.6
+intellihide=false
+group-apps=true
+
+[org/gnome/shell/extensions/arcmenu]
+menu-layout='chromebook'
+position-in-panel='Left'
