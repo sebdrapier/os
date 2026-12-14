@@ -21,6 +21,10 @@ name = "essai"
 password = "$PASS"
 key = "$KEY"
 groups = ["wheel"]
+
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "60 GiB"
 TOML
   rm -f "$OUT/ovmf-vars.bin"
   sudo podman run --rm --privileged --pull=newer \
