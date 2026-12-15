@@ -27,7 +27,7 @@ jobs:
             -v ./iso/config.toml:/config.toml:ro \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
             quay.io/centos-bootc/bootc-image-builder:latest \
-            --type anaconda-iso --use-librepo=True "$IMAGE"
+            --type anaconda-iso --rootfs btrfs --use-librepo=True "$IMAGE"
           sudo chown -R "$USER:" output
 
       - uses: actions/upload-artifact@v4
