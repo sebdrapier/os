@@ -168,11 +168,11 @@ GTK4 / libadwaita pour l'app), GitHub Actions, cosign.
 
 **Fichiers :**
 - Créer : `.github/workflows/build.yml`, `.github/workflows/iso.yml`, `cosign.pub`,
-  `files/etc/containers/policy.json`, `files/etc/containers/registries.d/ghcr.io-<owner>.yaml`, `iso/config.toml`
+  `files/etc/containers/policy.json`, `files/etc/containers/registries.d/ghcr.io-<owner>.yaml`, `iso/os.ks`, `iso/build-iso.sh`
 
 - [ ] **Étape 1 :** `build.yml`, adapté de `ublue-os/image-template`. Déclencheurs : push sur `main` avec `paths-ignore: [flatpaks.list, '*.md']`, plus un cron quotidien. Étapes : construire, puis signer avec cosign via le secret `SIGNING_SECRET`, puis pousser `ghcr.io/<owner>/os:latest` et un tag daté.
 - [ ] **Étape 2 :** `policy.json` exige la signature de `cosign.pub` pour `ghcr.io/<owner>/os`.
-- [ ] **Étape 3 :** `iso.yml` est lancé à la main et produit une ISO anaconda via bootc-image-builder, en artefact. `iso/config.toml` demande le chiffrement LUKS au moment de l'installation (§9).
+- [ ] **Étape 3 :** `iso.yml` est lancé à la main et produit, en artefact, la netinstall Fedora avec le kickstart `iso/os.ks` (`iso/build-iso.sh`, voir §9). Le kickstart demande le chiffrement LUKS au moment de l'installation.
 - [ ] **Étape 4 :** vérifier. Le workflow est vert sur GitHub, et `cosign verify --key cosign.pub ghcr.io/<owner>/os:latest` réussit. Dans une VM installée depuis l'ISO, `bootc switch` vers une image non signée est refusé.
 - [ ] **Étape 5 :** demander à l'utilisateur de créer le dépôt GitHub public et le secret `SIGNING_SECRET`. Ce sont ses identifiants : ne jamais les manipuler à sa place.
 - [ ] **Étape 6 :** commit `ci: build quotidien signé + ISO`.

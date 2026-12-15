@@ -187,7 +187,9 @@ Au premier démarrage, puis après chaque mise à jour d'image : installer les a
 
 ## 9. Installation
 
-- **ISO** générée depuis l'image (bootc-image-builder), dans la CI.
+- **ISO** construite dans la CI : netinstall Fedora officielle (signature vérifiée) + kickstart `iso/os.ks`
+  intégré par `mkksiso` (`iso/build-iso.sh`). Anaconda installe l'image publiée (`ostreecontainer`), qui doit donc
+  être **publique** sur GHCR. bootc-image-builder est abandonné : son `rpm` (CentOS) ne lit pas les paquets Fedora 45.
 - **Disque chiffré LUKS**, déverrouillé automatiquement par la **TPM2** (systemd-cryptenroll), avec une phrase de passe
   de secours.
 - Compte utilisateur créé au premier démarrage (gnome-initial-setup). Aucun mot de passe dans le dépôt.

@@ -1,4 +1,5 @@
 # ISO d'installation, lancée à la main depuis l'onglet Actions. Résultat : artefact « os-iso ».
+# Netinstall Fedora officielle + kickstart (iso/os.ks) : Anaconda installe l'image publiée (SPEC §9).
 name: Construire l'ISO
 on:
   workflow_dispatch:
@@ -6,33 +7,22 @@ on:
 jobs:
   iso:
     runs-on: ubuntu-24.04
+    container:
+      image: registry.fedoraproject.org/fedora:45
+      options: --privileged   # mkksiso refait efiboot.img sur un périphérique loop
     permissions:
       contents: read
-      packages: read
     steps:
       - uses: actions/checkout@v4
 
-      - name: Libérer de la place sur le runner
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Outils
+        run: dnf -y install --setopt=install_weak_deps=False curl gnupg2 fedora-gpg-keys lorax pykickstart
 
-      - name: Construire l'ISO depuis l'image publiée
-        run: |
-          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/os:latest
-          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
-          sudo podman pull "$IMAGE"
-          mkdir -p output
-          sudo podman run --rm --privileged --pull=newer \
-            --security-opt label=type:unconfined_t \
-            -v ./output:/output \
-            -v ./iso/config.toml:/config.toml:ro \
-            -v /var/lib/containers/storage:/var/lib/containers/storage \
-            quay.io/centos-bootc/bootc-image-builder:latest \
-            --type anaconda-iso --rootfs btrfs --use-librepo=True \
-            --build-container "$IMAGE" "$IMAGE"   # rpm de CentOS ne lit pas les paquets Fedora 45
-          sudo chown -R "$USER:" output
+      - name: Construire l'ISO
+        run: iso/build-iso.sh output/install.iso
 
       - uses: actions/upload-artifact@v4
         with:
           name: os-iso
-          path: output/bootiso/install.iso
+          path: output/install.iso
           retention-days: 14
